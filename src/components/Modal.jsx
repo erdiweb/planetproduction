@@ -1,15 +1,23 @@
 import { useEffect } from 'react'
 
-export default function Modal({ title, onClose, children }) {
+const stack = []
+
+export default function Modal({ title, onClose, wide, children }) {
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
+    // Hanya modal paling atas yang ditutup dengan Escape.
+    const self = {}
+    stack.push(self)
+    const onKey = (e) => e.key === 'Escape' && stack.at(-1) === self && onClose()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      stack.splice(stack.indexOf(self), 1)
+    }
   }, [onClose])
 
   return (
     <div className="backdrop" onMouseDown={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()}>
+      <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
           <button type="button" className="icon" aria-label="Tutup" onClick={onClose}>

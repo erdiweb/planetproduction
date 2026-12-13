@@ -4,7 +4,10 @@
 // (login dan online) bagian ini diganti ke database online, tanpa perlu
 // mengubah komponen lain, karena semua fungsi sudah async.
 
+import { deleteFoto } from './foto'
+
 const KEY = 'planetproduction.jadwal.v1'
+const KEY_NOMOR = 'planetproduction.nomorNota'
 
 function readAll() {
   try {
@@ -16,6 +19,14 @@ function readAll() {
 
 function writeAll(list) {
   localStorage.setItem(KEY, JSON.stringify(list))
+}
+
+// Nomor nota berurutan, contoh: PP/2026/12/0001
+function nomorBaru() {
+  const seq = Number(localStorage.getItem(KEY_NOMOR) ?? 0) + 1
+  localStorage.setItem(KEY_NOMOR, String(seq))
+  const d = new Date()
+  return `PP/${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(seq).padStart(4, '0')}`
 }
 
 export async function listJadwal() {
@@ -30,11 +41,14 @@ export async function saveJadwal(jadwal) {
     writeAll(list.map((j) => (j.id === jadwal.id ? updated : j)))
     return updated
   }
-  const created = { ...jadwal, id: crypto.randomUUID(), dibuat: now, diubah: now }
+  const created = { ...jadwal, id: crypto.randomUUID(), nomorNota: nomorBaru(), dibuat: now, diubah: now }
   writeAll([...list, created])
   return created
 }
 
 export async function deleteJadwal(id) {
-  writeAll(readAll().filter((j) => j.id !== id))
+  const list = readAll()
+  const jadwal = list.find((j) => j.id === id)
+  writeAll(list.filter((j) => j.id !== id))
+  await Promise.all((jadwal?.fotoNota ?? []).map(deleteFoto))
 }

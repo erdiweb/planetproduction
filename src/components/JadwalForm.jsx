@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { KATEGORI } from '../lib/constants'
 import { formatRupiah, totalHarga } from '../lib/jadwal'
+import { deleteFoto, getFoto, kompresFoto, putFoto } from '../lib/foto'
 import Modal from './Modal'
+import NotaView from './NotaView'
 
 const itemKosong = () => ({ kategori: 'lighting', keterangan: '', jumlah: 1, harga: '' })
 
@@ -15,6 +17,40 @@ export default function JadwalForm({ awal, onSimpan, onHapus, onTutup }) {
     items: awal.items?.length ? awal.items : [itemKosong()],
   }))
   const [error, setError] = useState('')
+  const [fotos, setFotos] = useState([]) // { id, url, baru }
+  const [dihapus, setDihapus] = useState([])
+  const [fotoBesar, setFotoBesar] = useState(null)
+  const [lihatNota, setLihatNota] = useState(false)
+  const [menyimpan, setMenyimpan] = useState(false)
+
+  useEffect(() => {
+    let batal = false
+    Promise.all((awal.fotoNota ?? []).map(async (id) => ({ id, url: await getFoto(id), baru: false }))).then(
+      (list) => !batal && setFotos(list.filter((f) => f.url)),
+    )
+    return () => {
+      batal = true
+    }
+  }, [awal.fotoNota])
+
+  const tambahFoto = async (e) => {
+    const files = [...e.target.files]
+    e.target.value = ''
+    try {
+      const baru = await Promise.all(
+        files.map(async (f) => ({ id: crypto.randomUUID(), url: await kompresFoto(f), baru: true })),
+      )
+      setFotos((list) => [...list, ...baru])
+    } catch {
+      setError('Foto tidak bisa dibaca. Coba file gambar lain.')
+    }
+  }
+
+  const hapusFoto = (foto) => {
+    if (!window.confirm('Hapus foto nota ini?')) return
+    setFotos((list) => list.filter((f) => f.id !== foto.id))
+    if (!foto.baru) setDihapus((list) => [...list, foto.id])
+  }
 
   const set = (field) => (e) => setData((d) => ({ ...d, [field]: e.target.value }))
 
@@ -24,7 +60,7 @@ export default function JadwalForm({ awal, onSimpan, onHapus, onTutup }) {
   const tambahItem = () => setData((d) => ({ ...d, items: [...d.items, itemKosong()] }))
   const hapusItem = (i) => setData((d) => ({ ...d, items: d.items.filter((_, idx) => idx !== i) }))
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     if (data.selesai < data.mulai) {
       setError('Tanggal selesai tidak boleh sebelum tanggal mulai.')
@@ -34,8 +70,12 @@ export default function JadwalForm({ awal, onSimpan, onHapus, onTutup }) {
       setError('Tambahkan minimal satu item sewa.')
       return
     }
+    setMenyimpan(true)
+    await Promise.all(fotos.filter((f) => f.baru).map((f) => putFoto(f.id, f.url)))
+    await Promise.all(dihapus.map(deleteFoto))
     onSimpan({
       ...data,
+      fotoNota: fotos.map((f) => f.id),
       penyewa: data.penyewa.trim(),
       items: data.items.map((it) => ({
         ...it,
@@ -131,6 +171,29 @@ export default function JadwalForm({ awal, onSimpan, onHapus, onTutup }) {
           <textarea rows={2} value={data.catatan} onChange={set('catatan')} />
         </label>
 
+        <fieldset>
+          <legend>Nota</legend>
+          <div className="fotos">
+            {fotos.map((f) => (
+              <div className="foto" key={f.id}>
+                <img src={f.url} alt="Foto nota" onClick={() => setFotoBesar(f.url)} />
+                <button type="button" className="foto-hapus" aria-label="Hapus foto" onClick={() => hapusFoto(f)}>
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="nota-actions">
+            <label className="button secondary">
+              📷 Tambah foto nota
+              <input type="file" accept="image/*" multiple hidden onChange={tambahFoto} />
+            </label>
+            <button type="button" className="secondary" onClick={() => setLihatNota(true)}>
+              🧾 Buat nota otomatis
+            </button>
+          </div>
+        </fieldset>
+
         {error && <p className="error">{error}</p>}
 
         <div className="actions">
@@ -147,9 +210,19 @@ export default function JadwalForm({ awal, onSimpan, onHapus, onTutup }) {
           <button type="button" className="secondary" onClick={onTutup}>
             Batal
           </button>
-          <button type="submit">Simpan</button>
+          <button type="submit" disabled={menyimpan}>
+            {menyimpan ? 'Menyimpan…' : 'Simpan'}
+          </button>
         </div>
       </form>
+
+      {fotoBesar && (
+        <Modal title="Foto nota" onClose={() => setFotoBesar(null)} wide>
+          <img className="foto-besar" src={fotoBesar} alt="Foto nota" />
+        </Modal>
+      )}
+
+      {lihatNota && <NotaView jadwal={data} onTutup={() => setLihatNota(false)} />}
     </Modal>
   )
 }
