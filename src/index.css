@@ -1,0 +1,427 @@
+:root {
+  --bg: #f5f6f8;
+  --card: #fff;
+  --line: #e2e5ea;
+  --text: #1d2330;
+  --muted: #6b7280;
+  --accent: #1f4fd1;
+  --danger: #c0392b;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.45rem 0.9rem;
+}
+
+button.secondary {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+button.danger {
+  background: var(--card);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+button.icon {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0 0.3rem;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  width: 100%;
+  background: #fff;
+}
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.topbar h1 {
+  font-size: 1.3rem;
+  margin: 0;
+}
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.month-nav h2 {
+  margin: 0 0.5rem;
+  font-size: 1.2rem;
+  min-width: 10rem;
+  text-align: center;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 0.6rem;
+}
+
+.legend i,
+.chip-dots i {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  margin-right: 0.3rem;
+}
+
+/* Kalender */
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--line);
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.calendar-head {
+  background: var(--card);
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0.4rem 0;
+}
+
+.calendar-head.minggu {
+  color: var(--danger);
+}
+
+.day {
+  background: var(--card);
+  min-height: 7rem;
+  padding: 0.3rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.day:hover {
+  background: #f0f4ff;
+}
+
+.day.luar {
+  background: #fafafa;
+}
+
+.day.luar .day-num {
+  color: #b5bac3;
+}
+
+.day-num {
+  font-size: 0.85rem;
+  font-weight: 600;
+  align-self: flex-start;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+}
+
+.day.hari-ini .day-num {
+  background: var(--accent);
+  color: #fff;
+}
+
+.day-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  width: 100%;
+  text-align: left;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.3rem;
+  background: #eef1f6;
+  color: var(--text);
+  border: none;
+  border-left: 3px solid;
+  border-radius: 4px;
+  min-width: 0;
+}
+
+.chip:hover {
+  background: #dfe5f0;
+}
+
+.chip-dots {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.chip-dots i {
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 1px;
+}
+
+.chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 0.75rem;
+  padding: 0.1rem 0.3rem;
+  text-align: left;
+}
+
+/* Modal */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.35);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.modal {
+  background: var(--card);
+  border-radius: 10px;
+  width: 100%;
+  max-width: 680px;
+  padding: 1rem 1.2rem 1.2rem;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.2);
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  flex: 1;
+}
+
+.row {
+  display: flex;
+  gap: 0.7rem;
+}
+
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.6rem 0.7rem 0.7rem;
+  margin: 0;
+}
+
+legend {
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 0 0.3rem;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 4rem 7rem auto;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.items-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.error {
+  color: var(--danger);
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.daftar {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.daftar button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  background: #f5f7fb;
+  color: var(--text);
+  border-color: var(--line);
+  text-align: left;
+}
+
+.daftar span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.tags {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.tags em {
+  font-style: normal;
+  color: #fff;
+  font-size: 0.72rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+}
+
+/* HP */
+@media (max-width: 640px) {
+  .app {
+    padding: 0.5rem;
+  }
+
+  .day {
+    min-height: 4.5rem;
+    padding: 0.15rem;
+  }
+
+  .chip {
+    font-size: 0.65rem;
+    padding: 0.1rem 0.2rem;
+  }
+
+  .chip-dots {
+    display: none;
+  }
+
+  .row {
+    flex-direction: column;
+  }
+
+  .item {
+    grid-template-columns: 1fr 5rem auto;
+    grid-template-areas:
+      'ket ket ket'
+      'kat jml del'
+      'hrg hrg del';
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .item select {
+    grid-area: kat;
+  }
+
+  .item input:nth-of-type(1) {
+    grid-area: ket;
+  }
+
+  .item .num {
+    grid-area: jml;
+  }
+
+  .item .harga {
+    grid-area: hrg;
+  }
+
+  .item button {
+    grid-area: del;
+  }
+
+  .month-nav h2 {
+    min-width: 0;
+    font-size: 1rem;
+  }
+}
