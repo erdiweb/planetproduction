@@ -70,19 +70,26 @@ export default function JadwalForm({ awal, onSimpan, onHapus, onTutup }) {
       setError('Tambahkan minimal satu item sewa.')
       return
     }
+    setError('')
     setMenyimpan(true)
-    await Promise.all(fotos.filter((f) => f.baru).map((f) => putFoto(f.id, f.url)))
-    await Promise.all(dihapus.map(deleteFoto))
-    onSimpan({
-      ...data,
-      fotoNota: fotos.map((f) => f.id),
-      penyewa: data.penyewa.trim(),
-      items: data.items.map((it) => ({
-        ...it,
-        jumlah: Number(it.jumlah) || 0,
-        harga: Number(it.harga) || 0,
-      })),
-    })
+    try {
+      await Promise.all(fotos.filter((f) => f.baru).map((f) => putFoto(f.id, f.url)))
+      await onSimpan({
+        ...data,
+        fotoNota: fotos.map((f) => f.id),
+        penyewa: data.penyewa.trim(),
+        items: data.items.map((it) => ({
+          ...it,
+          jumlah: Number(it.jumlah) || 0,
+          harga: Number(it.harga) || 0,
+        })),
+      })
+      // Foto lama baru dihapus setelah jadwal tersimpan.
+      await Promise.all(dihapus.map(deleteFoto)).catch(() => {})
+    } catch (err) {
+      setError(`Gagal menyimpan: ${err.message}`)
+      setMenyimpan(false)
+    }
   }
 
   return (
@@ -201,7 +208,14 @@ export default function JadwalForm({ awal, onSimpan, onHapus, onTutup }) {
             <button
               type="button"
               className="danger"
-              onClick={() => window.confirm(`Hapus jadwal "${data.penyewa}"?`) && onHapus(data.id)}
+              onClick={async () => {
+                if (!window.confirm(`Hapus jadwal "${data.penyewa}"?`)) return
+                try {
+                  await onHapus(data.id)
+                } catch (err) {
+                  setError(`Gagal menghapus: ${err.message}`)
+                }
+              }}
             >
               Hapus
             </button>

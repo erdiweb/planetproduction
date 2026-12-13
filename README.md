@@ -6,9 +6,12 @@ Aplikasi web untuk mengelola jadwal penyewaan Planet Production: lighting, sound
 
 - [x] Langkah 1: kalender bulanan dan input jadwal sewa
 - [x] Langkah 2: nota (foto atau dibuat otomatis)
-- [ ] Langkah 3: login dan online
+- [x] Langkah 3: login dan online (lihat [SETUP-ONLINE.md](SETUP-ONLINE.md) untuk memasangnya)
 
-Saat ini data jadwal dan foto nota masih tersimpan di browser masing-masing (localStorage dan IndexedDB). Data baru bisa dipakai bersama tim setelah langkah 3.
+Aplikasi punya dua mode:
+
+- **Online** (Supabase diatur): wajib login, data dan foto nota tersimpan online dan sama untuk seluruh tim. Cara memasangnya ada di [SETUP-ONLINE.md](SETUP-ONLINE.md).
+- **Lokal** (tanpa pengaturan): tanpa login, data hanya tersimpan di browser yang dipakai. Cocok untuk mencoba.
 
 ## Menjalankan di komputer
 

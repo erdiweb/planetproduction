@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import Calendar from './components/Calendar'
 import DaftarHari from './components/DaftarHari'
 import JadwalForm from './components/JadwalForm'
+import Login from './components/Login'
 import { KATEGORI, NAMA_BULAN } from './lib/constants'
 import { todayISO } from './lib/dates'
 import { deleteJadwal, listJadwal, saveJadwal } from './lib/storage'
+import { online, supabase } from './lib/supabase'
 
 function bulanIni() {
   const now = new Date()
@@ -12,14 +14,48 @@ function bulanIni() {
 }
 
 export default function App() {
+  // undefined = sedang dicek, null = belum login
+  const [session, setSession] = useState(online ? undefined : null)
+
+  useEffect(() => {
+    if (!online) return
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (!online) return <JadwalApp />
+  if (session === undefined) return <p className="memuat">Memuat…</p>
+  if (!session) return <Login />
+  return <JadwalApp email={session.user.email} />
+}
+
+function JadwalApp({ email }) {
   const [bulan, setBulan] = useState(bulanIni)
   const [jadwal, setJadwal] = useState([])
   const [form, setForm] = useState(null) // data awal form, atau null
   const [hariDipilih, setHariDipilih] = useState(null)
 
-  const muat = () => listJadwal().then(setJadwal)
+  const [gagalMuat, setGagalMuat] = useState('')
+
+  const muat = () =>
+    listJadwal()
+      .then((list) => {
+        setJadwal(list)
+        setGagalMuat('')
+      })
+      .catch((err) => setGagalMuat(err.message))
+
   useEffect(() => {
     muat()
+    // Ambil data terbaru saat aplikasi dibuka lagi, supaya perubahan dari tim ikut tampil.
+    const onFocus = () => document.visibilityState === 'visible' && muat()
+    document.addEventListener('visibilitychange', onFocus)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      document.removeEventListener('visibilitychange', onFocus)
+      window.removeEventListener('focus', onFocus)
+    }
   }, [])
 
   const geser = (delta) =>
@@ -56,10 +92,33 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <h1>Planet Production</h1>
-        <button type="button" onClick={() => bukaBaru(todayISO())}>
-          + Jadwal baru
-        </button>
+        <div className="topbar-right">
+          {online ? (
+            <>
+              <span className="user">{email}</span>
+              <button type="button" className="secondary" onClick={() => supabase.auth.signOut()}>
+                Keluar
+              </button>
+            </>
+          ) : (
+            <span className="user" title="Data hanya tersimpan di browser ini">
+              Mode lokal
+            </span>
+          )}
+          <button type="button" onClick={() => bukaBaru(todayISO())}>
+            + Jadwal baru
+          </button>
+        </div>
       </header>
+
+      {gagalMuat && (
+        <p className="error banner">
+          Gagal memuat jadwal: {gagalMuat}{' '}
+          <button type="button" className="secondary" onClick={muat}>
+            Coba lagi
+          </button>
+        </p>
+      )}
 
       <div className="month-nav">
         <button type="button" className="secondary" aria-label="Bulan sebelumnya" onClick={() => geser(-1)}>

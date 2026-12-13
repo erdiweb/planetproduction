@@ -1,11 +1,20 @@
-// Foto nota disimpan di IndexedDB browser (muat jauh lebih banyak daripada
-// localStorage). Di langkah 3 bagian ini diganti ke penyimpanan online.
+// Foto nota.
+//
+// Mode online: Supabase Storage (bucket `nota`, privat, hanya untuk tim yang login).
+// Mode lokal: IndexedDB browser (muat jauh lebih banyak daripada localStorage).
+//
+// Foto selalu dikenali lewat id-nya. getFoto mengembalikan URL yang bisa
+// langsung dipakai di <img>.
+
+import { BUCKET_NOTA, online, supabase } from './supabase'
+
+// ---- Mode lokal (IndexedDB) ----
 
 const DB_NAME = 'planetproduction'
 const STORE = 'foto'
 
 let dbPromise
-function db() {
+function idb() {
   dbPromise ??= new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1)
     req.onupgradeneeded = () => req.result.createObjectStore(STORE)
@@ -16,7 +25,7 @@ function db() {
 }
 
 async function tx(mode, fn) {
-  const d = await db()
+  const d = await idb()
   return new Promise((resolve, reject) => {
     const t = d.transaction(STORE, mode)
     const req = fn(t.objectStore(STORE))
@@ -25,9 +34,38 @@ async function tx(mode, fn) {
   })
 }
 
-export const getFoto = (id) => tx('readonly', (s) => s.get(id))
-export const putFoto = (id, dataUrl) => tx('readwrite', (s) => s.put(dataUrl, id))
-export const deleteFoto = (id) => tx('readwrite', (s) => s.delete(id))
+const lokal = {
+  get: (id) => tx('readonly', (s) => s.get(id)),
+  put: (id, dataUrl) => tx('readwrite', (s) => s.put(dataUrl, id)),
+  remove: (id) => tx('readwrite', (s) => s.delete(id)),
+}
+
+// ---- Mode online (Supabase Storage) ----
+
+const path = (id) => `${id}.jpg`
+
+const remote = {
+  async get(id) {
+    const { data, error } = await supabase.storage.from(BUCKET_NOTA).createSignedUrl(path(id), 60 * 60)
+    return error ? null : data.signedUrl
+  },
+  async put(id, dataUrl) {
+    const blob = await (await fetch(dataUrl)).blob()
+    const { error } = await supabase.storage
+      .from(BUCKET_NOTA)
+      .upload(path(id), blob, { contentType: 'image/jpeg', upsert: true })
+    if (error) throw new Error(error.message)
+  },
+  async remove(id) {
+    await supabase.storage.from(BUCKET_NOTA).remove([path(id)])
+  },
+}
+
+const store = online ? remote : lokal
+
+export const getFoto = (id) => store.get(id)
+export const putFoto = (id, dataUrl) => store.put(id, dataUrl)
+export const deleteFoto = (id) => store.remove(id)
 
 // Perkecil foto (maks. 1600 px sisi terpanjang, JPEG) supaya hemat tempat.
 export async function kompresFoto(file, maks = 1600, kualitas = 0.8) {
