@@ -15,7 +15,9 @@ Aplikasi punya dua mode:
 
 ## Versi offline tanpa Node.js
 
-`npm run build:offline` membuat satu file `dist-offline/index.html`. File itu bisa disalin ke komputer mana saja dan dibuka dengan dobel-klik di Chrome atau Edge, tanpa Node.js dan tanpa internet. Versi ini selalu mode lokal: data tersimpan di browser komputer itu.
+File [`Planet-Production.html`](Planet-Production.html) di repo ini adalah aplikasinya dalam satu file. File itu bisa disalin ke komputer mana saja dan dibuka dengan dobel-klik di Chrome atau Edge, tanpa Node.js dan tanpa internet. Versi ini selalu mode lokal: data tersimpan di browser komputer itu.
+
+Setelah mengubah kode, buat ulang file itu dengan `npm run build:offline`.
 
 ## Menjalankan di komputer
 
