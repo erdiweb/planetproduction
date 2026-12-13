@@ -13,6 +13,10 @@ Aplikasi punya dua mode:
 - **Online** (Supabase diatur): wajib login, data dan foto nota tersimpan online dan sama untuk seluruh tim. Cara memasangnya ada di [SETUP-ONLINE.md](SETUP-ONLINE.md).
 - **Lokal** (tanpa pengaturan): tanpa login, data hanya tersimpan di browser yang dipakai. Cocok untuk mencoba.
 
+## Versi offline tanpa Node.js
+
+`npm run build:offline` membuat satu file `dist-offline/index.html`. File itu bisa disalin ke komputer mana saja dan dibuka dengan dobel-klik di Chrome atau Edge, tanpa Node.js dan tanpa internet. Versi ini selalu mode lokal: data tersimpan di browser komputer itu.
+
 ## Menjalankan di komputer
 
 Butuh [Node.js](https://nodejs.org) versi 20 atau lebih baru.
