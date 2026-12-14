@@ -1,17 +1,24 @@
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
-import { viteSingleFile } from 'vite-plugin-singlefile'
 
-// `npm run build:offline` membuat satu file HTML yang bisa dibuka langsung
-// (dobel-klik) tanpa Node.js dan tanpa internet. Mode lokal, tanpa login.
-export default defineConfig(({ mode }) => ({
-  plugins: mode === 'offline' ? [react(), viteSingleFile()] : [react()],
-  ...(mode === 'offline' && {
-    build: { outDir: 'dist-offline' },
-    // Pastikan versi offline tidak pernah tersambung ke Supabase.
-    define: {
-      'import.meta.env.VITE_SUPABASE_URL': '""',
-      'import.meta.env.VITE_SUPABASE_KEY': '""',
+// Membuat dist/sw.js dengan daftar aset hasil build, supaya setiap rilis
+// punya service worker baru dan pengguna mendapat tawaran "Versi baru tersedia".
+function serviceWorker() {
+  return {
+    name: 'planet-sw',
+    apply: 'build',
+    generateBundle(_opts, bundle) {
+      const aset = Object.keys(bundle).map((f) => '/' + f)
+      aset.push('/manifest.webmanifest', '/icon-192.png', '/icon-512.png')
+      const kode = readFileSync(new URL('./src/sw-template.js', import.meta.url), 'utf8')
+        .replace('__VERSI__', Date.now().toString(36))
+        .replace('__ASET__', JSON.stringify(aset))
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: kode })
     },
-  }),
-}))
+  }
+}
+
+export default defineConfig({
+  plugins: [react(), serviceWorker()],
+})

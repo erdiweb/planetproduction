@@ -1,10 +1,21 @@
 import { KATEGORI_BY_ID } from '../lib/constants'
-import { formatRentang, formatTanggal, todayISO } from '../lib/dates'
-import { formatRupiah, totalHarga } from '../lib/jadwal'
+import { todayISO } from '../lib/dates'
+import { totalItems } from '../lib/entitas'
+import { formatRentang, formatRupiah, formatTanggal } from '../lib/format'
 import Modal from './Modal'
 
-export default function NotaView({ jadwal, onTutup }) {
-  const items = (jadwal.items ?? []).filter((it) => it.keterangan || Number(it.harga))
+const LAYANAN = { lighting: 'Lighting', videotron: 'Videotron', keduanya: 'Lighting + Videotron' }
+
+// Nota otomatis untuk Sewa (item) dan VL (satu baris layanan).
+export default function NotaView({ jenis, row, onTutup }) {
+  const items =
+    jenis === 'rental'
+      ? (row.items ?? []).filter((it) => it.keterangan || Number(it.harga))
+      : [{ kategori: row.layanan === 'videotron' ? 'videotron' : 'lighting', keterangan: `${LAYANAN[row.layanan] ?? ''} – ${row.acara}`, jumlah: 1, harga: row.harga }]
+  const total = totalItems(items)
+  const kepada = jenis === 'rental' ? row.penyewa : row.klien || row.acara
+  const telepon = jenis === 'rental' ? row.telepon : row.kontak
+
   return (
     <Modal title="Nota" onClose={onTutup} wide>
       <div className="nota-print">
@@ -12,11 +23,10 @@ export default function NotaView({ jadwal, onTutup }) {
           <header className="nota-head">
             <div>
               <h1>Planet Production</h1>
-              <p>Sewa lighting, sound, videotron, rigging &amp; shooting</p>
             </div>
             <div className="nota-meta">
               <h2>NOTA</h2>
-              <p>No. {jadwal.nomorNota ?? '(simpan jadwal dulu)'}</p>
+              <p>No. {row.nomor || '(simpan dulu)'}</p>
               <p>Tanggal: {formatTanggal(todayISO())}</p>
             </div>
           </header>
@@ -25,23 +35,23 @@ export default function NotaView({ jadwal, onTutup }) {
             <tbody>
               <tr>
                 <th>Kepada</th>
-                <td>{jadwal.penyewa}</td>
+                <td>{kepada}</td>
               </tr>
-              {jadwal.telepon && (
+              {telepon && (
                 <tr>
                   <th>Telepon</th>
-                  <td>{jadwal.telepon}</td>
+                  <td>{telepon}</td>
                 </tr>
               )}
-              {jadwal.lokasi && (
+              {row.lokasi && (
                 <tr>
                   <th>Lokasi</th>
-                  <td>{jadwal.lokasi}</td>
+                  <td>{row.lokasi}</td>
                 </tr>
               )}
               <tr>
-                <th>Tanggal sewa</th>
-                <td>{formatRentang(jadwal.mulai, jadwal.selesai)}</td>
+                <th>Tanggal</th>
+                <td>{formatRentang(row.tanggal_mulai, row.tanggal_selesai)}</td>
               </tr>
             </tbody>
           </table>
@@ -64,7 +74,7 @@ export default function NotaView({ jadwal, onTutup }) {
                   <td>{KATEGORI_BY_ID[it.kategori]?.label}</td>
                   <td>{it.keterangan}</td>
                   <td className="r">{it.jumlah}</td>
-                  <td className="r">{formatRupiah(Number(it.harga) || 0)}</td>
+                  <td className="r">{formatRupiah(it.harga)}</td>
                   <td className="r">{formatRupiah((Number(it.jumlah) || 0) * (Number(it.harga) || 0))}</td>
                 </tr>
               ))}
@@ -75,19 +85,19 @@ export default function NotaView({ jadwal, onTutup }) {
                   <strong>Total</strong>
                 </td>
                 <td className="r">
-                  <strong>{formatRupiah(totalHarga(jadwal))}</strong>
+                  <strong>{formatRupiah(total)}</strong>
                 </td>
               </tr>
             </tfoot>
           </table>
 
-          {jadwal.catatan && <p className="nota-catatan">Catatan: {jadwal.catatan}</p>}
+          {row.catatan && <p className="nota-catatan">Catatan: {row.catatan}</p>}
 
           <div className="nota-ttd">
             <div>
-              <p>Penyewa</p>
+              <p>Penerima</p>
               <span />
-              <p>{jadwal.penyewa}</p>
+              <p>{kepada}</p>
             </div>
             <div>
               <p>Hormat kami,</p>

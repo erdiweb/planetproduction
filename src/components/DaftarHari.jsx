@@ -1,36 +1,38 @@
-import { KATEGORI_BY_ID } from '../lib/constants'
-import { formatRentang, formatTanggal } from '../lib/dates'
-import { aktifPada, formatRupiah, kategoriDipakai, totalHarga } from '../lib/jadwal'
+import { JENIS } from '../lib/constants'
+import { formatRentang, formatTanggal } from '../lib/format'
 import Modal from './Modal'
 
-export default function DaftarHari({ iso, jadwal, onPilih, onTambah, onTutup }) {
-  const list = jadwal.filter((j) => aktifPada(j, iso))
+export default function DaftarHari({ iso, items, bolehTambah, onPilih, onTambah, onTutup }) {
+  const list = items.filter((j) => j.mulai <= iso && iso <= j.selesai)
   return (
     <Modal title={formatTanggal(iso)} onClose={onTutup}>
+      {list.length === 0 && <p className="muted">Belum ada jadwal di tanggal ini.</p>}
       <ul className="daftar">
         {list.map((j) => (
-          <li key={j.id}>
+          <li key={j.key}>
             <button type="button" onClick={() => onPilih(j)}>
-              <strong>{j.penyewa}</strong>
-              <span>{formatRentang(j.mulai, j.selesai)}</span>
-              <span className="tags">
-                {kategoriDipakai(j).map((k) => (
-                  <em key={k} style={{ background: KATEGORI_BY_ID[k]?.warna }}>
-                    {KATEGORI_BY_ID[k]?.label}
-                  </em>
-                ))}
+              <strong>{j.judul}</strong>
+              <span>
+                {j.row.nomor} · {formatRentang(j.mulai, j.selesai)} · {j.row.waktu}
               </span>
-              <span>{formatRupiah(totalHarga(j))}</span>
+              <span className="tags">
+                <em style={{ background: JENIS[j.jenis].warna }}>{JENIS[j.jenis].label}</em>
+                {j.rencana && <em style={{ background: '#7a8494' }}>Rencana</em>}
+              </span>
             </button>
           </li>
         ))}
       </ul>
-      <div className="actions">
-        <span className="spacer" />
-        <button type="button" onClick={() => onTambah(iso)}>
-          + Tambah jadwal
-        </button>
-      </div>
+      {bolehTambah.length > 0 && (
+        <div className="actions">
+          <span className="spacer" />
+          {bolehTambah.map((jenis) => (
+            <button key={jenis} type="button" className="secondary" onClick={() => onTambah(jenis, iso)}>
+              + {JENIS[jenis].label}
+            </button>
+          ))}
+        </div>
+      )}
     </Modal>
   )
 }
