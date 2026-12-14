@@ -26,15 +26,3 @@ export function monthGrid(year, month) {
     return { iso: toISODate(d), day: d.getDate(), inMonth: d.getMonth() === month }
   })
 }
-
-export function formatTanggal(iso) {
-  return parseISODate(iso).toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
-export function formatRentang(mulai, selesai) {
-  return mulai === selesai ? formatTanggal(mulai) : `${formatTanggal(mulai)} – ${formatTanggal(selesai)}`
-}
